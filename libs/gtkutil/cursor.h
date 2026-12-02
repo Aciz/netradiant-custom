@@ -166,6 +166,11 @@ class FreezePointer : public QObject
 	QPoint m_initial_pos;
 	bool m_trackingEstablished;
 
+	// Widget's own cursor prior to freezing. The Wayland path has to restore it manually,
+	// since it can't rely on releaseMouse() restoring the pre-grab cursor like the grab does.
+	bool m_cursorWasSet = false;
+	QCursor m_savedCursor;
+
 	std::function<void(int, int, const QMouseEvent*)> m_motion_delta_function;
 	std::function<void()> m_focus_out_function;
 	QTimer m_rescueTimer;
@@ -227,6 +232,14 @@ public:
 		if ( qt_is_wayland() ) {
 			// Wayland only allows mouse grabs for popups. The pointer is recentred anyway,
 			// so the grab can be skipped, but the blank cursor has to be set explicitly.
+			// Save the widget's own cursor, as unsetCursor() would also discard a cursor
+			// set by other code (e.g. the clipper tool's pointing hand cursor).
+			m_cursorWasSet = m_widget->testAttribute( Qt::WA_SetCursor );
+
+			if ( m_cursorWasSet ) {
+				m_savedCursor = m_widget->cursor();
+			}
+
 			m_widget->setCursor( Qt::CursorShape::BlankCursor );
 		} else {
 			m_widget->grabMouse( Qt::CursorShape::BlankCursor );
@@ -242,7 +255,11 @@ public:
 		m_rescueTimer.stop();
 
 		if ( qt_is_wayland() ) {
-			m_widget->unsetCursor();
+			if ( m_cursorWasSet ) {
+				m_widget->setCursor( m_savedCursor );
+			} else {
+				m_widget->unsetCursor();
+			}
 		} else {
 			m_widget->releaseMouse();
 		}
