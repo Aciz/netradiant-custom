@@ -831,6 +831,25 @@ void ScreenUpdates_Disable( const char* message, const char* title ){
 		g_wait = create_wait_dialog( title, message );
 
 		g_wait.m_window->show();
+
+		/* QWidget::show() only queues the platform window to be mapped. If the operation
+		   finishes before that happens, an application-modal dialog is created and
+		   destroyed without ever being exposed. Some compositors then keep dimming
+		   the parent window indefinitely. Wait for the dialog to actually be on screen
+		   before starting the blocking work. */
+		if ( QWindow *window = g_wait.m_window->windowHandle() ) {
+			QElapsedTimer timer;
+			timer.start();
+
+			while ( !window->isExposed() && timer.elapsed() < 1000 ) {
+				QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents, 50 );
+			}
+
+			if ( window->isExposed() ) {
+				g_wait.m_window->repaint();
+			}
+		}
+
 		ScreenUpdates_process();
 	}
 	else {
