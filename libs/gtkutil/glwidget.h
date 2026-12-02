@@ -24,6 +24,7 @@
 void glwidget_setDefaultFormat();
 void glwidget_context_created( class QOpenGLWidget& widget );
 void glwidget_context_destroyed();
+void glwidget_ensure_opaque();
 
 
 extern void ( *GLWidget_sharedContextCreated )();

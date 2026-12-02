@@ -1720,6 +1720,7 @@ protected:
 		GlobalOpenGL_debugAssertNoErrors();
 		m_texBro.draw();
 		GlobalOpenGL_debugAssertNoErrors();
+		glwidget_ensure_opaque();
 	}
 
 	void mousePressEvent( QMouseEvent *event ) override {

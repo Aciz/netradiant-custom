@@ -73,6 +73,27 @@ void glwidget_context_destroyed(){
 	}
 }
 
+/*!
+   QOpenGLWidget renders into an RGBA framebuffer that Qt later composites with the rest of
+   the window using its alpha channel. Sampling textures that have an alpha channel (or alpha
+   blending) leaves the framebuffer alpha below 1, which is meaningless for these always-opaque
+   viewports. On Wayland the window itself is composited with that alpha as well, so those
+   pixels get blended a second time and the view looks washed out or overbright, especially
+   under an HDR compositor.
+
+   Force the final alpha back to 1 without touching the colour channels. Must be called at the
+   end of paintGL(), after all rendering, while the widget's framebuffer is bound.
+ */
+void glwidget_ensure_opaque(){
+	GLfloat clearColor[4];
+	gl().glGetFloatv( GL_COLOR_CLEAR_VALUE, clearColor );
+	gl().glColorMask( GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE );
+	gl().glClearColor( 0, 0, 0, 1 );
+	gl().glClear( GL_COLOR_BUFFER_BIT );
+	gl().glClearColor( clearColor[0], clearColor[1], clearColor[2], clearColor[3] );
+	gl().glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
+}
+
 void glwidget_setDefaultFormat(){
 	QCoreApplication::setAttribute( Qt::ApplicationAttribute::AA_ShareOpenGLContexts );
 	QSurfaceFormat format;

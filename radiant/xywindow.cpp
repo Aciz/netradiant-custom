@@ -501,6 +501,8 @@ protected:
 			                   g_xywindow_globals.color_gridback[2], 1 );
 			gl().glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 		}
+
+		glwidget_ensure_opaque();
 	}
 
 	void mousePressEvent( QMouseEvent *event ) override {
