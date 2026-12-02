@@ -4,16 +4,28 @@
 
 INSTALLDIR=`pwd`/install
 
-if [[ `file $INSTALLDIR/radiant.exe` == *"x86-64"* ]]; then
-    MINGWDIR=/mingw64
-else
-    MINGWDIR=/mingw32
+case "$MSYSTEM" in
+    UCRT64)     MINGWDIR=/ucrt64 ;;
+    CLANG64)    MINGWDIR=/clang64 ;;
+    MINGW64)    MINGWDIR=/mingw64 ;;
+    MINGW32)    MINGWDIR=/mingw32 ;;
+    CLANG32)    MINGWDIR=/clang32 ;;
+    CLANGARM64) MINGWDIR=/clangarm64 ;;
+    *)          MINGWDIR="$MINGW_PREFIX" ;;
+esac
+
+if [ -z "$MINGWDIR" ]; then
+    if [[ `file $INSTALLDIR/radiant.exe` == *"x86-64"* ]]; then
+        MINGWDIR=/mingw64
+    else
+        MINGWDIR=/mingw32
+    fi
 fi
 
 function dependencies_single_target_no_depth {
     local TARGET=$1
 
-    local DEPENDENCIESFILTER="| grep -a 'DLL Name' | sed -r 's/\s+DLL\s+Name\:\s+//' | xargs -i{} which {} | grep -a $MINGWDIR/bin"
+    local DEPENDENCIESFILTER="| grep -a 'DLL Name' | sed -r 's/\s+DLL\s+Name\:\s+//' | xargs -i{} which {} 2>/dev/null | grep -a $MINGWDIR/bin"
     local COMMAND="objdump -x $TARGET $DEPENDENCIESFILTER | xargs -i{} echo {}"
 
     local DEPENDENCIES=`eval "$COMMAND"`
@@ -77,5 +89,8 @@ for EXTRAPATH in \
     "$QTPREFIX/styles/*.dll" \
     "$QTPREFIX/iconengines/*.dll" \
 ; do
-    cp --parent -v `find $EXTRAPATH -type f` "$INSTALLDIR"
+    FILES=`find $EXTRAPATH -type f 2>/dev/null`
+    if [ -n "$FILES" ]; then
+        cp --parent -v $FILES "$INSTALLDIR"
+    fi
 done
