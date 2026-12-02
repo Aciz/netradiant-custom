@@ -43,6 +43,9 @@
 #include <QWidget>
 #include <QSplashScreen>
 #include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QWindow>
 #include <QMainWindow>
 #include <QLabel>
 #include <QSplitter>
@@ -1668,6 +1671,23 @@ static QSplashScreen *splash_screen = 0;
 
 void show_splash(){
 	splash_screen = create_splash();
+
+	/* Qt 6 maps the splash surface asynchronously, and on Wayland the configure/map
+	   round-trip takes several event loop iterations. The startup work that follows is
+	   completely synchronous, so a single process_gui() is not enough: the splash would
+	   be deleted before the compositor ever got a chance to display it. */
+	if ( QWindow *window = splash_screen->windowHandle() ) {
+		QElapsedTimer timer;
+		timer.start();
+
+		while ( !window->isExposed() && timer.elapsed() < 1000 ) {
+			QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents, 50 );
+		}
+
+		if ( window->isExposed() ) {
+			splash_screen->repaint();
+		}
+	}
 
 	process_gui();
 }
