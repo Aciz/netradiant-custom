@@ -1663,6 +1663,9 @@ public:
 
 QSplashScreen *create_splash(){
 	auto *splash = new QSplashScreen( new_local_image( "splash.png" ) );
+	// Wayland compositors tile splash windows like any other toplevel. Give the window a
+	// distinct title so a compositor rule can float it without affecting the main window.
+	splash->setWindowTitle( QCoreApplication::applicationName() + " Splash" );
 	splash->show();
 	return splash;
 }

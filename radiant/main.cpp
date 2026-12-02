@@ -433,6 +433,11 @@ int main( int argc, char* argv[] ){
 	QCoreApplication::setOrganizationName( "QtRadiant" );
 	QCoreApplication::setApplicationName( "NetRadiant-Custom" );
 	QCoreApplication::setApplicationVersion( QT_VERSION_STR );
+	// Wayland's app_id is taken from the desktop file name, not from applicationName.
+	// Without this it falls back to the executable basename (e.g. "radiant"), which
+	// breaks compositor window rules and desktop file association. Keep it in sync
+	// with the X11 WM_CLASS class, which is derived from applicationName.
+	QGuiApplication::setDesktopFileName( QCoreApplication::applicationName() );
 
 	GlobalDebugMessageHandler::instance().setHandler( GlobalPopupDebugMessageHandler::instance() );
 
