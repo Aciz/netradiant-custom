@@ -27,7 +27,7 @@ environment:
 - svn >= 1.1 (some build steps use svn)
 
 dependencies:
-- qt5 and qt5-svg (the default), or qt6-base and qt6-svg
+- qt6-base and qt6-svg (the default), or qt5 and qt5-svg
 - glib
 - libxml2 >= 2.0.0
 - zlib >= 1.2.0 (for archivezip module)
@@ -36,7 +36,7 @@ dependencies:
 
 build:
 run 'make'
-to build against Qt 6 instead of Qt 5, run 'make QT=6'
+to build against Qt 5 instead of Qt 6, run 'make QT=5'
 
 run:
 Execute 'install/radiant.x86'
@@ -76,9 +76,9 @@ environment:
 - MSYS2 (http://www.msys2.org/)
 - from the MSYS2 UCRT64 shell (64-bit Windows 10 or newer):
   pacman -S --needed base-devel
-  pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,pkgconf,qt5-base,qt5-svg,assimp,libxml2}
-    for Qt 6 instead of Qt 5 (then add QT=6 to the make invocations below):
   pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,pkgconf,qt6-base,qt6-svg,assimp,libxml2}
+    for Qt 5 instead of Qt 6 (then add QT=5 to the make invocations below):
+  pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,pkgconf,qt5-base,qt5-svg,assimp,libxml2}
     these are only strictly required for gamepacks:
   pacman -S --needed unzip svn git
 
@@ -92,8 +92,8 @@ build:
 - Switch to the directory with NetRadiant-custom source
 - Typical release build:
   make MAKEFILE_CONF=msys2-Makefile.conf BUILD=release -j$(nproc)
-- Against Qt 6:
-  make MAKEFILE_CONF=msys2-Makefile.conf BUILD=release QT=6 -j$(nproc)
+- Against Qt 5:
+  make MAKEFILE_CONF=msys2-Makefile.conf BUILD=release QT=5 -j$(nproc)
 - Typical developer's build:
   make MAKEFILE_CONF=msys2-Makefile.conf DEPENDENCIES_CHECK=off DOWNLOAD_GAMEPACKS=no INSTALL_DLLS=no BUILD=debug RADIANT_ABOUTMSG="NetRadiant custom dev build" -j$(nproc)
 run:

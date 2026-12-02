@@ -30,8 +30,8 @@ WINDRES            ?= windres # only used on Win32
 PKGCONFIG          ?= pkg-config
 PKG_CONFIG_PATH    ?=
 
-QT                 ?= 5
-# or: 5, 6
+QT                 ?= 6
+# or: 6 (default), 5
 # Qt6 splits some classes out of the base modules, so map our module sets here.
 ifeq ($(QT),6)
 QT_MODULES_CORE    := Qt6Core

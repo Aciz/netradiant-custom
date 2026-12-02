@@ -39,7 +39,7 @@ chmod +x linuxdeploy-plugin-qt-x86_64.AppImage
 APPIMAGETOOL=./linuxdeploy-x86_64.AppImage
 
 echo "[5/5] Building AppImage..."
-if [ "${QT:-5}" = "6" ]; then
+if [ "${QT:-6}" = "6" ]; then
     # linuxdeploy-plugin-qt bundles only libqxcb.so by default, so native Wayland would
     # fail with "Could not find the Qt platform plugin 'wayland'". Bundle the Wayland
     # platform plugin(s) available in this Qt version, and use the waylandcompositor hook
