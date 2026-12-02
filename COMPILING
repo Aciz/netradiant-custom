@@ -74,19 +74,21 @@ Win32 (using MSYS2)
 
 environment:
 - MSYS2 (http://www.msys2.org/)
-- from MSYS2 MINGW32 or MSYS2 MINGW64 shell:
+- from the MSYS2 UCRT64 shell (64-bit Windows 10 or newer):
   pacman -S --needed base-devel
-    32 bit:
-  pacman -S --needed mingw-w64-i686-{toolchain,pkgconf,qt5-base,qt5-svg,assimp,libxml2}
-    64 bit:
-  pacman -S --needed mingw-w64-x86_64-{toolchain,pkgconf,qt5-base,qt5-svg,assimp,libxml2}
+  pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,pkgconf,qt5-base,qt5-svg,assimp,libxml2}
     for Qt 6 instead of Qt 5 (then add QT=6 to the make invocations below):
-  pacman -S --needed mingw-w64-x86_64-{toolchain,pkgconf,qt6-base,qt6-svg,assimp,libxml2}
+  pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,pkgconf,qt6-base,qt6-svg,assimp,libxml2}
     these are only strictly required for gamepacks:
   pacman -S --needed unzip svn git
 
+  The MINGW64 environment is deprecated by MSYS2 and no longer receives all
+  Qt 5 packages (notably qt5-svg). It can still be used to target Windows 7+
+  with Qt 5, but is unsupported and may require building missing packages
+  manually.
+
 build:
-- Start respective mingw shell
+- Start the UCRT64 shell
 - Switch to the directory with NetRadiant-custom source
 - Typical release build:
   make MAKEFILE_CONF=msys2-Makefile.conf BUILD=release -j$(nproc)
