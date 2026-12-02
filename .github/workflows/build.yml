@@ -134,7 +134,7 @@ jobs:
     - name: Install tools
       run: |
           sudo apt-get -qq update
-          sudo apt-get -y install mesa-common-dev qt6-base-dev libqt6svg6-dev libglib2.0-dev libjpeg-dev libpng-dev libassimp-dev
+          sudo apt-get -y install mesa-common-dev qt6-base-dev libqt6svg6-dev qt6-wayland libglib2.0-dev libjpeg-dev libpng-dev libassimp-dev
     - uses: actions/checkout@v7
       with:
         submodules: recursive
@@ -142,7 +142,7 @@ jobs:
     - name: Build
       run: |
         make CC=gcc-14 CXX=g++-14 QT=6 CXXFLAGS="-Wno-deprecated-copy" -j4
-        ./appimage.sh
+        QT=6 ./appimage.sh
         7z a Linux-${{ matrix.arch }}-Qt6.7z ./NetRadiant-Custom-x86_64.AppImage
 
     - uses: actions/upload-artifact@v7
