@@ -433,6 +433,7 @@ int main( int argc, char* argv[] ){
 	QCoreApplication::setOrganizationName( "QtRadiant" );
 	QCoreApplication::setApplicationName( "NetRadiant-Custom" );
 	QCoreApplication::setApplicationVersion( QT_VERSION_STR );
+	QGuiApplication::setDesktopFileName( "netradiantcustom" );
 
 	GlobalDebugMessageHandler::instance().setHandler( GlobalPopupDebugMessageHandler::instance() );
 

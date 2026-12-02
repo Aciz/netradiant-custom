@@ -1663,6 +1663,8 @@ public:
 
 QSplashScreen *create_splash(){
 	auto *splash = new QSplashScreen( new_local_image( "splash.png" ) );
+	// give the splash a unique name, so wayland compositors can perform window rule matching
+	splash->setWindowTitle( QGuiApplication::desktopFileName() + "-splash" );
 	splash->show();
 	return splash;
 }
