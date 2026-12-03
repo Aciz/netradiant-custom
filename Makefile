@@ -101,6 +101,27 @@ CPPFLAGS_QTSVG     ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) $(
 LIBS_QTSVG         ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) $(QT_MODULES_SVG) --libs-only-L --libs-only-l $(STDERR_TO_DEVNULL))
 CPPFLAGS_QTSVG     := $(CPPFLAGS_QTSVG)
 LIBS_QTSVG         := $(LIBS_QTSVG)
+# Native Wayland relative pointer mode (pointer lock + relative motion) needs the
+# wayland-client headers. Without them, viewport pointer freezing falls back to
+# QCursor::setPos(), which requires pointer warp support.
+ifneq ($(findstring Win32,$(OS)),Win32)
+HAVE_WAYLAND_CLIENT ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) --exists wayland-client && echo yes)
+else
+HAVE_WAYLAND_CLIENT :=
+endif
+ifeq ($(HAVE_WAYLAND_CLIENT),yes)
+CPPFLAGS_WAYLAND   ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) wayland-client --cflags $(STDERR_TO_DEVNULL)) -DHAVE_WAYLAND_CLIENT
+LIBS_WAYLAND       ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) wayland-client --libs-only-L --libs-only-l $(STDERR_TO_DEVNULL))
+WAYLAND_OBJECTS    := \
+	libs/gtkutil/wayland/pointer-constraints-unstable-v1-client-protocol.o \
+	libs/gtkutil/wayland/relative-pointer-unstable-v1-client-protocol.o
+else
+CPPFLAGS_WAYLAND   :=
+LIBS_WAYLAND       :=
+WAYLAND_OBJECTS    :=
+endif
+CPPFLAGS_WAYLAND   := $(CPPFLAGS_WAYLAND)
+LIBS_WAYLAND       := $(LIBS_WAYLAND)
 ASSIMP_INTERNAL    ?= no
 CPPFLAGS_ASSIMP    ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) assimp --cflags $(STDERR_TO_DEVNULL))
 LIBS_ASSIMP        ?= $(shell PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) $(PKGCONFIG) assimp --libs-only-L --libs-only-l $(STDERR_TO_DEVNULL))
@@ -886,7 +907,7 @@ libwebplib.$(A): \
 	libs/webplib/webplib.o \
 
 $(INSTALLDIR)/radiant.$(EXE): LDFLAGS_EXTRA := $(MWINDOWS)
-$(INSTALLDIR)/radiant.$(EXE): LIBS_EXTRA := $(LIBS_GL) $(LIBS_DL) $(LIBS_XML) $(LIBS_GLIB) $(LIBS_QTWIDGETS) $(LIBS_QTSVG) $(LIBS_ZLIB)
+$(INSTALLDIR)/radiant.$(EXE): LIBS_EXTRA := $(LIBS_GL) $(LIBS_DL) $(LIBS_XML) $(LIBS_GLIB) $(LIBS_QTWIDGETS) $(LIBS_QTSVG) $(LIBS_WAYLAND) $(LIBS_ZLIB)
 $(INSTALLDIR)/radiant.$(EXE): CPPFLAGS_EXTRA := $(CPPFLAGS_GL) $(CPPFLAGS_DL) $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) $(CPPFLAGS_QTSVG) -Ilibs -Iinclude
 $(INSTALLDIR)/radiant.$(EXE): \
 	radiant/autosave.o \
@@ -995,7 +1016,7 @@ libcommandlib.$(A): CPPFLAGS_EXTRA := -Ilibs
 libcommandlib.$(A): \
 	libs/commandlib.o \
 
-libgtkutil.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) -Ilibs -Iinclude
+libgtkutil.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_GLIB) $(CPPFLAGS_QTWIDGETS) $(CPPFLAGS_WAYLAND) -Ilibs -Iinclude
 libgtkutil.$(A): \
 	libs/gtkutil/accelerator.o \
 	libs/gtkutil/clipboard.o \
@@ -1011,8 +1032,10 @@ libgtkutil.$(A): \
 	libs/gtkutil/messagebox.o \
 	libs/gtkutil/nonmodal.o \
 	libs/gtkutil/toolbar.o \
+	libs/gtkutil/waylandpointer.o \
 	libs/gtkutil/widget.o \
 	libs/gtkutil/xorrectangle.o \
+	$(WAYLAND_OBJECTS)
 
 libxmllib.$(A): CPPFLAGS_EXTRA := $(CPPFLAGS_XML) $(CPPFLAGS_GLIB) -Ilibs -Iinclude
 libxmllib.$(A): \

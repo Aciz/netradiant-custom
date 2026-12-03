@@ -33,6 +33,8 @@ dependencies:
 - zlib >= 1.2.0 (for archivezip module)
 - libpng >= 1.2.0 (for imagepng module)
 - libassimp
+- wayland-client (optional; with Qt >= 6.10 this enables pointer locking and relative
+  motion for the viewport controls on native Wayland, independent of pointer warp support)
 
 build:
 run 'make'

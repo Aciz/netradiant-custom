@@ -25,7 +25,10 @@
 #include <QTimer>
 #include <QCursor>
 #include <QWidget>
+#include <QGuiApplication>
+#include <QWindow>
 #include "qtcompat.h"
+#include "waylandpointer.h"
 
 #include "debugging/debugging.h"
 
@@ -171,11 +174,48 @@ class FreezePointer : public QObject
 	bool m_cursorWasSet = false;
 	QCursor m_savedCursor;
 
+	// Wayland relative pointer mode: the compositor keeps the pointer in place and only
+	// reports motion deltas, so no grab or warping is involved.
+	WaylandPointerLock m_waylandLock;
+	bool m_waylandRelative = false;
+
 	std::function<void(int, int, const QMouseEvent*)> m_motion_delta_function;
 	std::function<void()> m_focus_out_function;
 	QTimer m_rescueTimer;
 	QPoint getCenter() const {
 		return m_widget->mapToGlobal( m_widget->rect().center() );
+	}
+	void saveCursor(){
+		m_cursorWasSet = m_widget->testAttribute( Qt::WA_SetCursor );
+		if( m_cursorWasSet ){
+			m_savedCursor = m_widget->cursor();
+		}
+	}
+	void restoreCursor(){
+		if( m_cursorWasSet ){
+			m_widget->setCursor( m_savedCursor );
+		} else {
+			m_widget->unsetCursor();
+		}
+	}
+	void relativeMotion( int dx, int dy ){
+		// The motion callbacks still inspect modifiers and buttons, so synthesize an event
+		// with the current state at the position the pointer was locked to.
+		const QPoint localPos = m_widget->mapFromGlobal( m_initial_pos );
+		QMouseEvent event( QEvent::MouseMove, QPointF( localPos ), QPointF( m_initial_pos ), Qt::NoButton,
+		                   QGuiApplication::mouseButtons(), QGuiApplication::keyboardModifiers() );
+		m_motion_delta_function( dx, dy, &event );
+	}
+	std::optional<QPoint> surfacePosition( const QPoint& globalPos ) const {
+		QWidget* windowWidget = m_widget->window();
+		QWindow* window = windowWidget ? windowWidget->windowHandle() : nullptr;
+		if( !window ){
+			return std::nullopt;
+		}
+		// QWidget/QWindow coordinates are relative to the window content; the Wayland
+		// surface additionally includes the client-side decoration margins.
+		const QMargins margins = window->frameMargins();
+		return windowWidget->mapFromGlobal( globalPos ) + QPoint( margins.left(), margins.top() );
 	}
 public:
 	/// Cursor position captured when the pointer was frozen; valid until the next freeze.
@@ -185,6 +225,9 @@ public:
 protected:
 	bool eventFilter( QObject *obj, QEvent *event ) override {
 		if( event->type() == QEvent::MouseMove ) {
+			if( m_waylandRelative ){
+				return QObject::eventFilter( obj, event ); // deltas come from the relative pointer
+			}
 			auto *mouseEvent = static_cast<QMouseEvent *>( event );
 			const QPoint center = getCenter();
 			/* QCursor::setPos( center ) effect may happen not immediately; suspend processing till then, otherwise start dash will happen */
@@ -229,24 +272,32 @@ public:
 
 		m_widget->installEventFilter( this );
 
-		if ( qt_is_wayland() ) {
+		m_waylandRelative = WaylandPointerLock::isAvailable()
+		                    && m_waylandLock.lock( m_widget,
+		                                           [this]( int dx, int dy ){ relativeMotion( dx, dy ); },
+		                                           [this](){ m_focus_out_function(); } );
+
+		if( m_waylandRelative ){
+			// The compositor locks the pointer in place and only reports deltas. No grab or
+			// recentring is needed, which is what makes this work without pointer warp support.
+			saveCursor();
+			m_widget->setCursor( Qt::CursorShape::BlankCursor );
+		}
+		else if ( qt_is_wayland() ) {
 			// Wayland only allows mouse grabs for popups. The pointer is recentred anyway,
 			// so the grab can be skipped, but the blank cursor has to be set explicitly.
 			// Save the widget's own cursor, as unsetCursor() would also discard a cursor
 			// set by other code (e.g. the clipper tool's pointing hand cursor).
-			m_cursorWasSet = m_widget->testAttribute( Qt::WA_SetCursor );
-
-			if ( m_cursorWasSet ) {
-				m_savedCursor = m_widget->cursor();
-			}
-
+			saveCursor();
 			m_widget->setCursor( Qt::CursorShape::BlankCursor );
 		} else {
 			m_widget->grabMouse( Qt::CursorShape::BlankCursor );
 		}
 
-		/* using center for tracking for max safety */
-		QCursor::setPos( getCenter() );
+		if( !m_waylandRelative ){
+			/* using center for tracking for max safety */
+			QCursor::setPos( getCenter() );
+		}
 	}
 
 	void unfreeze_pointer( bool centerize ){
@@ -254,22 +305,32 @@ public:
 
 		m_rescueTimer.stop();
 
-		if ( qt_is_wayland() ) {
-			if ( m_cursorWasSet ) {
-				m_widget->setCursor( m_savedCursor );
-			} else {
-				m_widget->unsetCursor();
-			}
+		const bool relativeMode = m_waylandRelative;
+
+		if( m_waylandRelative ){
+			// Ask the compositor to leave the pointer where the old warp code put it: in the
+			// viewport centre for the camera, otherwise at the position it was locked at. The
+			// hint works even on compositors without pointer warp support.
+			m_waylandLock.unlock( surfacePosition( centerize ? getCenter() : m_initial_pos ) );
+			m_waylandRelative = false;
+			restoreCursor();
+		}
+		else if ( qt_is_wayland() ) {
+			restoreCursor();
 		} else {
 			m_widget->releaseMouse();
 		}
 
 		m_widget->removeEventFilter( this );
 
-		if( centerize )
-			QCursor::setPos( getCenter() );
-		else
-			QCursor::setPos( m_initial_pos );
+		// The cursor position hint already moved the pointer; calling QCursor::setPos()
+		// on a compositor without wp_pointer_warp_v1 would only log a warning and do nothing.
+		if( !relativeMode || WaylandPointerLock::isPointerWarpAvailable() ){
+			if( centerize )
+				QCursor::setPos( getCenter() );
+			else
+				QCursor::setPos( m_initial_pos );
+		}
 
 		m_widget = nullptr;
 	}
