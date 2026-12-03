@@ -104,7 +104,7 @@ jobs:
     - name: Install tools
       run: |
           sudo apt-get -qq update
-          sudo apt-get -y install mesa-common-dev qt6-base-dev libqt6svg6-dev qt6-wayland libglib2.0-dev libjpeg-dev libpng-dev libassimp-dev
+          sudo apt-get -y install mesa-common-dev qt6-base-dev libqt6svg6-dev qt6-wayland libwayland-dev libglib2.0-dev libjpeg-dev libpng-dev libassimp-dev
     - uses: actions/checkout@v7
       with:
         submodules: recursive

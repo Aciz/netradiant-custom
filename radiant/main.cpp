@@ -398,10 +398,10 @@ void remove_local_pid(){
 
 int main( int argc, char* argv[] ){
 #if defined( __linux__ ) && QT_VERSION < QT_VERSION_CHECK( 6, 10, 0 )
-	// Qt 6.10.0 added support for wp_pointer_warp_v1 protocol, which allows freelook to function under Wayland.
-	// For older versions, force X11/XWayland instead to make freelook function.
-	// Compositors without pointer warp support can still opt-in to the XWayland path,
-	// but the protocol is pretty well supported on most popular environments.
+	// Native Wayland needs Qt 6.10+: it is the first version with pointer warp support, and
+	// also the first one where QWindow::winId() is the wl_surface pointer used to request a
+	// pointer lock for the relative motion mode. On older Qt, force X11/XWayland instead so
+	// that camera and viewport mouse controls keep working.
 	setenv( "QT_QPA_PLATFORM", "xcb", 0 );
 #endif
 
