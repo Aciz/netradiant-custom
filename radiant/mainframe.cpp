@@ -1576,6 +1576,23 @@ void MainFrame::SetActiveXY( XYWnd* p ){
 #ifdef WIN32
 #if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
 #include <QtPlatformHeaders/QWindowsWindowFunctions>
+#else
+#include <QtCore/qmargins.h>
+#include <QtCore/qnativeinterface.h>
+#include <QtGui/qwindow.h>
+
+// Mirror of QNativeInterface::Private::QWindowsWindow from Qt's private
+// QtGui/qpa/qplatformwindow_p.h. QWindow::nativeInterface<T>() resolves the
+// interface by name/revision with a static_cast (no RTTI), so -fno-rtti is fine.
+namespace QNativeInterface::Private {
+struct QWindowsWindow {
+	QT_DECLARE_NATIVE_INTERFACE(QWindowsWindow, 1, QWindow)
+	virtual void setHasBorderInFullScreen(bool border) = 0;
+	virtual bool hasBorderInFullScreen() const = 0;
+	virtual QMargins customMargins() const = 0;
+	virtual void setCustomMargins(const QMargins &margins) = 0;
+};
+}
 #endif
 #endif
 void MainFrame_toggleFullscreen(){
@@ -1585,9 +1602,12 @@ void MainFrame_toggleFullscreen(){
 	// https://doc.qt.io/qt-5.15/windows-issues.html#fullscreen-opengl-based-windows
 	QWindowsWindowFunctions::setHasBorderInFullScreen( w->windowHandle(), true );
 #else
-	// Qt6 removed the QtPlatformHeaders module. Its replacement, QNativeInterface::Private::QWindowsWindow,
-	// is only reachable through QtGui private headers and requires RTTI, which this build disables, so the
-	// fullscreen border workaround is not applied on Windows with Qt 6.
+	// Qt6 removed the QtPlatformHeaders module, use the Qt6 native interface instead.
+	if( QWindow *window = w->windowHandle() ) {
+		if( auto *iface = window->nativeInterface<QNativeInterface::Private::QWindowsWindow>() ) {
+			iface->setHasBorderInFullScreen( true );
+		}
+	}
 #endif
 #endif
 	w->setWindowState( w->windowState() ^ Qt::WindowState::WindowFullScreen );
