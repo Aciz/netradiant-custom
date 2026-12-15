@@ -76,8 +76,11 @@ void theme_set( ETheme theme ){
 	}
 	defaults;
 
+	const bool defaults_dark = defaults.palette.color( QPalette::WindowText ).lightness()
+	                         > defaults.palette.color( QPalette::Window ).lightness();
+
 	if( theme == ETheme::Default ){
-		set_icon_theme( true );
+		set_icon_theme( !defaults_dark );
 		if( !defaults.is1stThemeApplication ){
 			qApp->setPalette( defaults.palette );
 			qApp->setStyleSheet( QString() );
@@ -85,7 +88,7 @@ void theme_set( ETheme theme ){
 		}
 	}
 	else if( theme == ETheme::Fusion ){
-		set_icon_theme( true );
+		set_icon_theme( !defaults_dark );
 		qApp->setPalette( defaults.palette );
 		qApp->setStyleSheet( load_qss( "fusion.qss" ) ); //missing, stub to load custom qss
 		qApp->setStyle( "Fusion" );
